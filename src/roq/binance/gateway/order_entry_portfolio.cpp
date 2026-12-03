@@ -243,15 +243,7 @@ void OrderEntryPortfolio::operator()(Trace<ConnectionStatus> const &event, std::
 
 // server::OrderActionStream
 
-void OrderEntryPortfolio::operator()(Trace<server::oms::OrderActionBatchBegin> const &) {
-  throw server::oms::NotSupported{"not supported"sv};
-}
-
-void OrderEntryPortfolio::operator()(Trace<server::oms::OrderActionBatchCommit> const &) {
-  throw server::oms::NotSupported{"not supported"sv};
-}
-
-void OrderEntryPortfolio::operator()(Trace<server::oms::OrderActionBatchRollback> const &) {
+void OrderEntryPortfolio::operator()(Trace<server::oms::Batch> const &) {
   throw server::oms::NotSupported{"not supported"sv};
 }
 
