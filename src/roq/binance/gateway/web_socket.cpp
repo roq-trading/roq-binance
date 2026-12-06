@@ -221,27 +221,16 @@ void WebSocket::operator()(Trace<server::oms::Batch> const &) {
   throw server::oms::NotSupported{"not supported"sv};
 }
 
-void WebSocket::operator()(
-    Trace<CreateOrder> const &event, server::oms::Order const &order, server::oms::RefData const &ref_data, std::string_view const &request_id) {
-  order_place(event, order, ref_data, request_id);
+void WebSocket::operator()(Trace<server::oms::Create> const &event) {
+  order_place(event);
 }
 
-void WebSocket::operator()(
-    Trace<ModifyOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  order_amend_keep_priority(event, order, ref_data, request_id, previous_request_id);
+void WebSocket::operator()(Trace<server::oms::Modify> const &event) {
+  order_amend_keep_priority(event);
 }
 
-void WebSocket::operator()(
-    Trace<CancelOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  order_cancel(event, order, ref_data, request_id, previous_request_id);
+void WebSocket::operator()(Trace<server::oms::Cancel> const &event) {
+  order_cancel(event);
 }
 
 void WebSocket::operator()(Trace<CancelAllOrders> const &event, std::string_view const &request_id) {
@@ -1050,13 +1039,13 @@ void WebSocket::my_trades(TraceInfo const &trace_info) {
 // order-place
 // weight: 1
 
-void WebSocket::order_place(
-    Trace<CreateOrder> const &event, server::oms::Order const &order, server::oms::RefData const &ref_data, std::string_view const &request_id) {
+void WebSocket::order_place(Trace<server::oms::Create> const &event) {
   profile_.order_place([&]() {
     if (!ready()) {
       throw server::oms::NotReady{"not ready"sv};
     }
-    auto &[trace_info, create_order] = event;
+    auto &[trace_info, create] = event;
+    auto &[order, ref_data, create_order, request_id] = create;
     open_orders_symbols_.emplace(create_order.symbol);
     auto &create_order_template = shared_.get_create_order_template(create_order.request_template);
     auto recv_window = std::chrono::duration_cast<std::chrono::milliseconds>(shared_.settings.rest.order_recv_window);
@@ -1088,17 +1077,13 @@ void WebSocket::order_place(
 // order-amend-keep-priority
 // weight: 4
 
-void WebSocket::order_amend_keep_priority(
-    Trace<ModifyOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
+void WebSocket::order_amend_keep_priority(Trace<server::oms::Modify> const &event) {
   profile_.order_amend_keep_priority([&]() {
     if (!ready()) {
       throw server::oms::NotReady{"not ready"sv};
     }
-    auto &[trace_info, modify_order] = event;
+    auto &[trace_info, modify] = event;
+    auto &[order, ref_data, modify_order, request_id, previous_request_id] = modify;
     auto recv_window = std::chrono::duration_cast<std::chrono::milliseconds>(shared_.settings.rest.order_recv_window);
     auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(trace_info.origin_create_time_utc);
     auto params = protocol::json::Encoder::amend_order_keep_priority_json(
@@ -1128,17 +1113,13 @@ void WebSocket::order_amend_keep_priority(
 // order-cancel
 // weight: 1
 
-void WebSocket::order_cancel(
-    Trace<CancelOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
+void WebSocket::order_cancel(Trace<server::oms::Cancel> const &event) {
   profile_.order_cancel([&]() {
     if (!ready()) {
       throw server::oms::NotReady{"not ready"sv};
     }
-    auto &[trace_info, cancel_order] = event;
+    auto &[trace_info, cancel] = event;
+    auto &[order, ref_data, cancel_order, request_id, previous_request_id] = cancel;
     auto &cancel_order_template = shared_.get_cancel_order_template(cancel_order.request_template);
     auto recv_window = std::chrono::duration_cast<std::chrono::milliseconds>(shared_.settings.rest.order_recv_window);
     auto timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(trace_info.origin_create_time_utc);

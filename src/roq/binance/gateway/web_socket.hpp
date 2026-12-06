@@ -57,21 +57,9 @@ struct WebSocket final : public Base<WebSocket>,
 
   void operator()(Trace<server::oms::Batch> const &) override;
 
-  void operator()(Trace<CreateOrder> const &, server::oms::Order const &, server::oms::RefData const &, std::string_view const &request_id) override;
-
-  void operator()(
-      Trace<ModifyOrder> const &,
-      server::oms::Order const &,
-      server::oms::RefData const &,
-      std::string_view const &request_id,
-      std::string_view const &previous_request_id) override;
-
-  void operator()(
-      Trace<CancelOrder> const &,
-      server::oms::Order const &,
-      server::oms::RefData const &,
-      std::string_view const &request_id,
-      std::string_view const &previous_request_id) override;
+  void operator()(Trace<server::oms::Create> const &) override;
+  void operator()(Trace<server::oms::Modify> const &) override;
+  void operator()(Trace<server::oms::Cancel> const &) override;
 
   void operator()(Trace<CancelAllOrders> const &, std::string_view const &request_id) override;
 
@@ -129,19 +117,9 @@ struct WebSocket final : public Base<WebSocket>,
   void open_orders_status(TraceInfo const &);
   void my_trades(TraceInfo const &);
 
-  void order_place(Trace<CreateOrder> const &, server::oms::Order const &, server::oms::RefData const &, std::string_view const &request_id);
-  void order_amend_keep_priority(
-      Trace<ModifyOrder> const &,
-      server::oms::Order const &,
-      server::oms::RefData const &,
-      std::string_view const &request_id,
-      std::string_view const &previous_request_id);
-  void order_cancel(
-      Trace<CancelOrder> const &,
-      server::oms::Order const &,
-      server::oms::RefData const &,
-      std::string_view const &request_id,
-      std::string_view const &previous_request_id);
+  void order_place(Trace<server::oms::Create> const &);
+  void order_amend_keep_priority(Trace<server::oms::Modify> const &);
+  void order_cancel(Trace<server::oms::Cancel> const &);
   void open_orders_cancel_all(Trace<CancelAllOrders> const &, std::string_view const &request_id);
 
   void parse(TraceInfo const &, std::string_view const &message);

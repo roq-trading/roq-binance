@@ -247,27 +247,16 @@ void OrderEntryPortfolio::operator()(Trace<server::oms::Batch> const &) {
   throw server::oms::NotSupported{"not supported"sv};
 }
 
-void OrderEntryPortfolio::operator()(
-    Trace<CreateOrder> const &event, server::oms::Order const &order, server::oms::RefData const &ref_data, std::string_view const &request_id) {
-  new_order(event, order, ref_data, request_id);
+void OrderEntryPortfolio::operator()(Trace<server::oms::Create> const &event) {
+  new_order(event);
 }
 
-void OrderEntryPortfolio::operator()(
-    Trace<ModifyOrder> const &,
-    server::oms::Order const &,
-    server::oms::RefData const &,
-    [[maybe_unused]] std::string_view const &request_id,
-    [[maybe_unused]] std::string_view const &previous_request_id) {
+void OrderEntryPortfolio::operator()(Trace<server::oms::Modify> const &) {
   throw server::oms::NotSupported{"not supported"sv};
 }
 
-void OrderEntryPortfolio::operator()(
-    Trace<CancelOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  cancel_order(event, order, ref_data, request_id, previous_request_id);
+void OrderEntryPortfolio::operator()(Trace<server::oms::Cancel> const &event) {
+  cancel_order(event);
 }
 
 void OrderEntryPortfolio::operator()(Trace<CancelAllOrders> const &event, std::string_view const &request_id) {
@@ -688,13 +677,13 @@ void OrderEntryPortfolio::refresh_listen_key(TraceInfo const &trace_info) {
 
 // new-order
 
-void OrderEntryPortfolio::new_order(
-    Trace<CreateOrder> const &event, server::oms::Order const &order, server::oms::RefData const &ref_data, std::string_view const &request_id) {
+void OrderEntryPortfolio::new_order(Trace<server::oms::Create> const &event) {
   profile_.new_order([&]() {
     if (!ready()) {
       throw server::oms::NotReady{"not ready"sv};
     }
-    auto &[trace_info, create_order] = event;
+    auto &[trace_info, create] = event;
+    auto &[order, ref_data, create_order, request_id] = create;
     open_orders_symbols_.emplace(create_order.symbol);
     auto &create_order_template = shared_.get_create_order_template(create_order.request_template);
     auto recv_window = std::chrono::duration_cast<std::chrono::milliseconds>(shared_.settings.rest.order_recv_window);
@@ -828,17 +817,13 @@ void OrderEntryPortfolio::operator()(Trace<protocol::json::NewOrderAck> const &e
 
 // cancel-order
 
-void OrderEntryPortfolio::cancel_order(
-    Trace<CancelOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
+void OrderEntryPortfolio::cancel_order(Trace<server::oms::Cancel> const &event) {
   profile_.cancel_order([&]() {
     if (!ready()) {
       throw server::oms::NotReady{"not ready"sv};
     }
-    auto &[trace_info, cancel_order] = event;
+    auto &[trace_info, cancel] = event;
+    auto &[order, ref_data, cancel_order, request_id, previous_request_id] = cancel;
     auto &cancel_order_template = shared_.get_cancel_order_template(cancel_order.request_template);
     auto now_utc = std::chrono::duration_cast<std::chrono::milliseconds>(trace_info.origin_create_time_utc);
     auto recv_window = std::chrono::duration_cast<std::chrono::milliseconds>(shared_.settings.rest.order_recv_window);

@@ -5,6 +5,7 @@
 #include "roq/logging.hpp"
 
 #include "roq/server/oms/exceptions.hpp"
+#include "roq/server/oms/utils.hpp"
 
 #include "roq/binance/gateway/drop_copy_portfolio.hpp"
 #include "roq/binance/gateway/order_entry_margin.hpp"
@@ -167,27 +168,16 @@ uint16_t Controller::operator()(Trace<server::oms::Batch> const &event) {
   return dispatch_order_action(event);
 }
 
-uint16_t Controller::operator()(
-    Trace<CreateOrder> const &event, server::oms::Order const &order, server::oms::RefData const &ref_data, std::string_view const &request_id) {
-  return dispatch_order_action(event, order, ref_data, request_id);
+uint16_t Controller::operator()(Trace<server::oms::Create> const &event) {
+  return dispatch_order_action(event);
 }
 
-uint16_t Controller::operator()(
-    Trace<ModifyOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  return dispatch_order_action(event, order, ref_data, request_id, previous_request_id);
+uint16_t Controller::operator()(Trace<server::oms::Modify> const &event) {
+  return dispatch_order_action(event);
 }
 
-uint16_t Controller::operator()(
-    Trace<CancelOrder> const &event,
-    server::oms::Order const &order,
-    server::oms::RefData const &ref_data,
-    std::string_view const &request_id,
-    std::string_view const &previous_request_id) {
-  return dispatch_order_action(event, order, ref_data, request_id, previous_request_id);
+uint16_t Controller::operator()(Trace<server::oms::Cancel> const &event) {
+  return dispatch_order_action(event);
 }
 
 uint16_t Controller::operator()(Trace<CancelAllOrders> const &event, std::string_view const &request_id) {
@@ -336,19 +326,12 @@ Account &Controller::get_account(std::string_view const &account) {
 
 template <typename T, typename... Args>
 uint16_t Controller::dispatch_order_action(Trace<T> const &event, Args &&...args) {
-  auto &[trace_info, value] = event;
-  auto margin_mode = [&]() -> MarginMode {
-    constexpr bool has_margin_mode = requires(T const &t) { t.margin_mode; };
-    if constexpr (has_margin_mode) {
-      return value.margin_mode;
-    } else {
-      return args...[0].margin_mode;  // order
-    }
-  }();
+  auto account = server::oms::get_account(event);
+  auto margin_mode = server::oms::get_margin_mode(event);
   auto helper = [&](auto &lookup) -> server::OrderActionStream & {
-    auto iter = lookup.find(value.account);
+    auto iter = lookup.find(account);
     if (iter == std::end(lookup)) [[unlikely]] {
-      throw RuntimeError{R"(Unknown account="{}")"sv, value.account};
+      throw RuntimeError{R"(Unknown account="{}")"sv, account};
     }
     return *(*iter).second;
   };
