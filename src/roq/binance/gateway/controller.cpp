@@ -180,12 +180,12 @@ uint16_t Controller::operator()(Trace<server::oms::Cancel> const &event) {
   return dispatch_order_action(event);
 }
 
-uint16_t Controller::operator()(Trace<CancelAllOrders> const &event, std::string_view const &request_id) {
-  auto &[trace_info, cancel_all_orders] = event;
+uint16_t Controller::operator()(Trace<server::oms::CancelAll> const &event) {
+  auto account = server::oms::get_account(event);
   auto helper = [&](auto &lookup) {
-    auto iter = lookup.find(cancel_all_orders.account);
+    auto iter = lookup.find(account);
     if (iter != std::end(lookup)) {
-      (*(*iter).second)(event, request_id);
+      (*(*iter).second)(event);
     }
   };
   helper(order_entry_);

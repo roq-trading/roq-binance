@@ -61,7 +61,7 @@ struct WebSocket final : public Base<WebSocket>,
   void operator()(Trace<server::oms::Modify> const &) override;
   void operator()(Trace<server::oms::Cancel> const &) override;
 
-  void operator()(Trace<CancelAllOrders> const &, std::string_view const &request_id) override;
+  void operator()(Trace<server::oms::CancelAll> const &) override;
 
   // web::socket::Client::Handler
 
@@ -120,7 +120,7 @@ struct WebSocket final : public Base<WebSocket>,
   void order_place(Trace<server::oms::Create> const &);
   void order_amend_keep_priority(Trace<server::oms::Modify> const &);
   void order_cancel(Trace<server::oms::Cancel> const &);
-  void open_orders_cancel_all(Trace<CancelAllOrders> const &, std::string_view const &request_id);
+  void open_orders_cancel_all(Trace<server::oms::CancelAll> const &);
 
   void parse(TraceInfo const &, std::string_view const &message);
 

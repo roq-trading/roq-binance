@@ -259,8 +259,8 @@ void OrderEntryPortfolio::operator()(Trace<server::oms::Cancel> const &event) {
   cancel_order(event);
 }
 
-void OrderEntryPortfolio::operator()(Trace<CancelAllOrders> const &event, std::string_view const &request_id) {
-  cancel_all_open_orders(event, request_id);
+void OrderEntryPortfolio::operator()(Trace<server::oms::CancelAll> const &event) {
+  cancel_all_open_orders(event);
 }
 
 // web::rest::Client::Handler
@@ -938,12 +938,13 @@ void OrderEntryPortfolio::operator()(Trace<protocol::json::CancelOrderAck> const
 
 // cancel-all-orders
 
-void OrderEntryPortfolio::cancel_all_open_orders(Trace<CancelAllOrders> const &event, std::string_view const &request_id) {
+void OrderEntryPortfolio::cancel_all_open_orders(Trace<server::oms::CancelAll> const &event) {
   profile_.cancel_all_open_orders([&]() {
     if (!ready()) [[unlikely]] {
       throw server::oms::NotReady{"not ready"sv};
     }
-    auto &[trace_info, cancel_all_orders] = event;
+    auto &[trace_info, cancel_all] = event;
+    auto &[cancel_all_orders, request_id] = cancel_all;
     auto send_ack = [&](auto &symbol) {
       auto cancel_all_orders_ack = CancelAllOrdersAck{
           .stream_id = stream_id,

@@ -69,7 +69,7 @@ struct OrderEntryPortfolio final : public Base<OrderEntryPortfolio>, public serv
   void operator()(Trace<server::oms::Modify> const &) override;
   void operator()(Trace<server::oms::Cancel> const &) override;
 
-  void operator()(Trace<CancelAllOrders> const &, std::string_view const &request_id) override;
+  void operator()(Trace<server::oms::CancelAll> const &) override;
 
   // web::rest::Client::Handler
 
@@ -130,7 +130,7 @@ struct OrderEntryPortfolio final : public Base<OrderEntryPortfolio>, public serv
 
   // cancel-all-open-orders
 
-  void cancel_all_open_orders(Trace<CancelAllOrders> const &, std::string_view const &request_id);
+  void cancel_all_open_orders(Trace<server::oms::CancelAll> const &);
   void cancel_all_open_orders_ack(Trace<web::rest::Response> const &, std::string_view const &request_id);
   void operator()(Trace<protocol::json::CancelAllOpenOrdersAck> const &);
 
