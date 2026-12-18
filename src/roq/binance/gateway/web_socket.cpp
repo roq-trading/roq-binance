@@ -329,7 +329,7 @@ void WebSocket::operator()(Trace<protocol::json::WSAPISessionLogon> const &event
       download_.check_relaxed(trace_info, STATE);
     } else {
       // XXX FIXME TODO review
-      auto error = map(wsapi_session_logon.error.code).template get<Error>();
+      auto error = map(wsapi_session_logon.error.code, wsapi_session_logon.error.msg).template get<Error>();
       log::error(R"(Unexpected: account="{}", error={}/{})"sv, account_.name, error, wsapi_session_logon.error);
       if (download_.downloading()) {
         download_.retry(STATE);
@@ -348,7 +348,7 @@ void WebSocket::operator()(Trace<protocol::json::WSAPIUserDataStreamSubscribe> c
       download_.check_relaxed(trace_info, STATE);
     } else {
       // XXX FIXME TODO review
-      auto error = map(wsapi_user_data_stream_subscribe.error.code).template get<Error>();
+      auto error = map(wsapi_user_data_stream_subscribe.error.code, wsapi_user_data_stream_subscribe.error.msg).template get<Error>();
       log::error(R"(Unexpected: account="{}", error={}/{})"sv, account_.name, error, wsapi_user_data_stream_subscribe.error);
       if (download_.downloading()) {
         download_.retry(STATE);
@@ -612,7 +612,7 @@ void WebSocket::operator()(Trace<protocol::json::WSAPIOrderPlace> const &event, 
           .request_type = RequestType::CREATE_ORDER,
           .origin = Origin::EXCHANGE,
           .request_status = RequestStatus::REJECTED,
-          .error = map(error.code),
+          .error = map(error.code, error.msg),
           .text = error.msg,
           .version = request.version,
           .request_id = {},
@@ -695,7 +695,7 @@ void WebSocket::operator()(Trace<protocol::json::WSAPIOrderAmendKeepPriority> co
           .request_type = RequestType::CANCEL_ORDER,
           .origin = Origin::EXCHANGE,
           .request_status = RequestStatus::REJECTED,
-          .error = map(error.code),
+          .error = map(error.code, error.msg),
           .text = error.msg,
           .version = request.version,
           .request_id = {},
@@ -777,7 +777,7 @@ void WebSocket::operator()(Trace<protocol::json::WSAPICancelOrder> const &event,
           .request_type = RequestType::CANCEL_ORDER,
           .origin = Origin::EXCHANGE,
           .request_status = RequestStatus::REJECTED,
-          .error = map(error.code),
+          .error = map(error.code, error.msg),
           .text = error.msg,
           .version = request.version,
           .request_id = {},

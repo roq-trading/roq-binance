@@ -276,7 +276,7 @@ void DropCopyMargin::operator()(Trace<protocol::json::WSAPISessionLogon> const &
       download_.check_relaxed(trace_info, STATE);
     } else {
       // XXX FIXME TODO review
-      auto error = map(wsapi_session_logon.error.code).template get<Error>();
+      auto error = map(wsapi_session_logon.error.code, wsapi_session_logon.error.msg).template get<Error>();
       log::error(R"(Unexpected: account="{}", error={}/{})"sv, account_.name, error, wsapi_session_logon.error);
       if (download_.downloading()) {
         download_.retry(STATE);
@@ -295,7 +295,7 @@ void DropCopyMargin::operator()(Trace<protocol::json::WSAPIUserDataStreamSubscri
       download_.check_relaxed(trace_info, STATE);
     } else {
       // XXX FIXME TODO review
-      auto error = map(wsapi_user_data_stream_subscribe.error.code).template get<Error>();
+      auto error = map(wsapi_user_data_stream_subscribe.error.code, wsapi_user_data_stream_subscribe.error.msg).template get<Error>();
       log::error(R"(Unexpected: account="{}", error={}/{})"sv, account_.name, error, wsapi_user_data_stream_subscribe.error);
       if (download_.downloading()) {
         download_.retry(STATE);

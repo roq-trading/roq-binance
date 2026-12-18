@@ -1125,7 +1125,7 @@ void OrderEntryPortfolio::process_response(Trace<web::rest::Response> const &eve
             [[fallthrough]];
           default: {
             protocol::json::ErrorError error{body};
-            auto error_2 = map(error.code).template get<Error>();
+            auto error_2 = map(error.code, error.msg).template get<Error>();
             error_handler(Origin::EXCHANGE, RequestStatus::REJECTED, error_2, error.msg);
           }
         }
